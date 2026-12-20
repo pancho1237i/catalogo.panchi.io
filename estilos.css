@@ -37,12 +37,12 @@ input[type=file]{padding:8px}
 .chip{background:transparent;color:var(--text);border:2px solid var(--line);border-radius:3px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .chip:hover{border-color:var(--accent)}
 .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:16px}
-.card{background:var(--panel);border:2px solid var(--line);border-left:6px solid var(--accent);border-radius:3px;display:flex;flex-direction:row;color:inherit;text-decoration:none;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px}
+.card{background:var(--panel);border:2px solid var(--line);border-top:5px solid var(--accent);border-radius:3px;display:flex;flex-direction:column;color:inherit;text-decoration:none;overflow:hidden}
 a.card{transition:transform .12s,box-shadow .12s}
 a.card:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--accent)}
-.cover{width:140px;flex-shrink:0;min-height:150px;object-fit:cover;display:block;background:var(--ph)}
-.cover.ph{display:flex;align-items:center;justify-content:center;font-family:"Archivo Black",sans-serif;font-size:48px;color:var(--accent)}
+.cover{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center;display:block;background:var(--ph)}
+.cover.ph{display:flex;align-items:center;justify-content:center;font-family:"Archivo Black",sans-serif;font-size:72px;color:var(--accent)}
 .card-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
 .card h3{margin:0;font-size:18px;line-height:1.2;word-break:break-word}
 .host{font-size:12px;color:var(--muted)}
@@ -86,7 +86,6 @@ a.card:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--accent)}
 /* Etiquetas con nombre */
 .fields{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .badge{background:hsl(var(--h) var(--bs) var(--bl));color:hsl(var(--h) var(--ts) var(--tl));font-size:12px;font-weight:600;padding:3px 9px;border-radius:3px;word-break:break-word;line-height:1.35}
-@media(max-width:480px){.cover{width:96px}}
 /* Panel: campos y secciones plegables */
 details.panel>summary{cursor:pointer;font-family:"Archivo Black",sans-serif;font-size:19px;list-style:none}
 details.panel>summary::-webkit-details-marker{display:none}
