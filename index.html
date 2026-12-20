@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mis enlaces</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=4">
+<link rel="stylesheet" href="estilos.css?v=5">
 </head>
 <body>
 <header class="band">
@@ -35,6 +35,14 @@
   <p class="empty" id="empty" hidden>No se encontraron enlaces.</p>
 </main>
 
+<dialog id="detail" aria-label="Detalle del enlace">
+  <div class="dlg">
+    <button class="btn ghost small dlg-close" id="dClose" aria-label="Cerrar">✕ Cerrar</button>
+    <div id="dMedia"></div>
+    <div class="dlg-body" id="dBody"></div>
+  </div>
+</dialog>
+
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -42,6 +50,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const safeUrl = u => { try{ const p=new URL(u); return /^https?:$/.test(p.protocol)?p.href:null; }catch{ return null; } };
 const hue = s => { let h = 0; for(const ch of String(s)) h = (h*31 + ch.charCodeAt(0)) % 360; return h; };
 const safeImg = p => /^images\/[\w.\-]+$/.test(p || '') ? p : null;
+const hostOf = u => new URL(u).hostname.replace(/^www\./,'');
+const badges = l => (l.fields||[]).filter(f => f.value).length
+  ? `<div class="fields">${l.fields.filter(f=>f.value).map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : '';
 
 /* Tema */
 const toggle = $('themeToggle');
@@ -95,22 +106,55 @@ function render(){
   $('count').textContent = list.length + (list.length === 1 ? ' enlace' : ' enlaces');
   $('empty').hidden = list.length > 0;
   $('grid').innerHTML = list.map(l => {
-    const url = safeUrl(l.url), host = new URL(url).hostname.replace(/^www\./,'');
     const img = safeImg(l.image);
     const cover = img ? `<img class="cover" src="${esc(img)}" alt="" loading="lazy">`
                       : `<div class="cover ph" aria-hidden="true">${esc((l.title||'?')[0]).toUpperCase()}</div>`;
-    return `<a class="card" href="${esc(url)}" target="_blank" rel="noopener noreferrer">
+    return `<div class="card clickable" role="button" tabindex="0" data-id="${esc(l.id)}" aria-label="Ver detalle de ${esc(l.title)}">
       ${cover}
       <div class="card-body">
         <h3>${esc(l.title)}</h3>
-        <div class="host">${esc(host)}</div>
-        ${(l.fields||[]).length ? `<div class="fields">${l.fields.filter(f=>f.value).map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : ''}
-        ${l.description ? `<p class="desc">${esc(l.description)}</p>` : ''}
-        <div class="tags">${l.category?`<span class="tag cat">${esc(l.category)}</span>`:''}${(l.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>
+        <div class="host">${esc(hostOf(l.url))}</div>
+        ${badges(l)}
+        ${l.category ? `<div class="tags"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
+        <div class="more">Ver detalle</div>
       </div>
-    </a>`;
+    </div>`;
   }).join('');
 }
+
+/* Ventana de detalle */
+const dlg = $('detail');
+function openDetail(id){
+  const l = LINKS.find(x => x.id === id); if(!l) return;
+  const url = safeUrl(l.url), img = safeImg(l.image);
+  $('dMedia').innerHTML = img ? `<img class="dlg-img" src="${esc(img)}" alt="">`
+    : `<div class="dlg-img ph" aria-hidden="true">${esc((l.title||'?')[0]).toUpperCase()}</div>`;
+  $('dBody').innerHTML = `
+    ${l.category ? `<div class="tags" style="margin:0"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
+    <h2>${esc(l.title)}</h2>
+    <div class="host">${esc(hostOf(url))}</div>
+    ${badges(l)}
+    ${l.description ? `<p class="desc" style="font-size:15px">${esc(l.description)}</p>` : ''}
+    <div class="dlg-url">${esc(url)}</div>
+    <div class="dlg-actions">
+      <a class="btn big" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>
+      <button class="btn ghost big" type="button" data-copy="${esc(url)}">Copiar enlace</button>
+    </div>`;
+  dlg.showModal();
+}
+$('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openDetail(c.dataset.id); });
+$('grid').addEventListener('keydown', e => {
+  if(e.key !== 'Enter' && e.key !== ' ') return;
+  const c = e.target.closest('.card'); if(c){ e.preventDefault(); openDetail(c.dataset.id); }
+});
+$('dClose').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+$('dBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if(!b) return;
+  try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copiado ✓'; }
+  catch{ b.textContent = 'Cópialo a mano'; }
+  setTimeout(() => b.textContent = 'Copiar enlace', 2000);
+});
 load();
 </script>
 </body>

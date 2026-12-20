@@ -39,8 +39,6 @@ input[type=file]{padding:8px}
 .chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px}
 .card{background:var(--panel);border:2px solid var(--line);border-top:5px solid var(--accent);border-radius:3px;display:flex;flex-direction:column;color:inherit;text-decoration:none;overflow:hidden}
-a.card{transition:transform .12s,box-shadow .12s}
-a.card:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--accent)}
 .cover{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center;display:block;background:var(--ph)}
 .cover.ph{display:flex;align-items:center;justify-content:center;font-family:"Archivo Black",sans-serif;font-size:72px;color:var(--accent)}
 .card-body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
@@ -94,3 +92,35 @@ details.panel[open]>summary::after{content:" −"}
 details.panel[open]>summary{margin-bottom:12px}
 .frow{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:8px}
 .presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+
+/* Tarjeta clicable */
+.card.clickable{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.card.clickable:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--accent)}
+.more{margin-top:auto;padding-top:8px;font-size:13px;font-weight:600;color:var(--accent)}
+.btn.big{padding:13px 22px;font-size:16px}
+body:has(dialog[open]){overflow:hidden}
+
+/* Ventanas superpuestas */
+dialog{border:2px solid var(--line);border-top:6px solid var(--accent);background:var(--panel);color:var(--text);padding:0;border-radius:3px;width:min(860px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+dialog::backdrop{background:rgba(12,2,4,.78)}
+.dlg{display:grid;grid-template-columns:300px 1fr;position:relative}
+.dlg-img{width:100%;height:100%;min-height:360px;object-fit:cover;background:var(--ph);display:block}
+.dlg-img.ph{display:flex;align-items:center;justify-content:center;font-family:"Archivo Black",sans-serif;font-size:96px;color:var(--accent)}
+.dlg-body{padding:26px 24px 24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.dlg-body h2{margin:0;font-family:"Archivo Black",sans-serif;font-weight:400;font-size:28px;line-height:1.1;word-break:break-word}
+.dlg-close{position:absolute;top:10px;right:10px;z-index:2;background:var(--panel)}
+.dlg-url{font-size:13px;color:var(--muted);word-break:break-all;border:1px dashed var(--line);padding:8px 10px;border-radius:3px}
+.dlg-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+@media(max-width:640px){.dlg{grid-template-columns:1fr}.dlg-img{min-height:0;aspect-ratio:4/3}}
+
+/* Panel nuevo */
+.admin-bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:16px}
+.card-actions{display:flex;gap:8px;padding:0 14px 14px}
+.card-actions .btn{flex:1}
+.edit{padding:22px}
+.edit h2{margin:0 0 16px;font-family:"Archivo Black",sans-serif;font-weight:400;font-size:22px}
+.editgrid{display:grid;grid-template-columns:200px 1fr;gap:20px}
+.editgrid .cover{border:2px dashed var(--line);margin-bottom:8px}
+.filebtn{display:inline-block;text-align:center}
+.msg.info{background:var(--ph);color:var(--text);border:1px solid var(--line)}
+@media(max-width:640px){.editgrid{grid-template-columns:1fr}.editgrid .cover{max-width:200px}}
