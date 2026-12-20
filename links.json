@@ -6,11 +6,25 @@
       "id": "mxw3ffz5eny9",
       "title": "The Legend of Zelda Ocarina of Time Remake",
       "url": "https://cuty.io/tM7kSilPk",
-      "description": "port de zelda ocarine of time remake\nal abrir el port por primera vez se cargaran los shader (pepilines), tarda aproximadamente 1 hora, solo una unica vez , el juego se cerrara, vuelve a entrar y tardara alrededor de 30 seundos e iniciara",
-      "category": "ps5",
+      "description": "port de zelda ocarine of time remake\nal abrir el port por primera vez se cargaran los shaders (pepilines), tarda aproximadamente 1 hora, solo una única vez , el juego se cerrara, vuelve a entrar y tardara alrededor de 30 segundos e iniciara",
+      "category": "PS5(PKG)",
       "tags": [],
       "image": "images/l-1797786100933.jpg",
-      "added": "2026-12-20T17:01:44.225Z"
+      "added": "2026-12-20T17:01:44.225Z",
+      "fields": [
+        {
+          "name": "Tamaño",
+          "value": "23.72"
+        },
+        {
+          "name": "Formato",
+          "value": "PKG"
+        },
+        {
+          "name": "Notas",
+          "value": "port: longshot oberon"
+        }
+      ]
     }
   ]
 }
