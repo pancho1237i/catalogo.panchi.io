@@ -3,22 +3,16 @@
   "description": "Una colección de enlaces que me gusta compartir.",
   "links": [
     {
-      "id": "ejemplo-1",
-      "title": "Wikipedia",
-      "url": "https://es.wikipedia.org",
-      "description": "Enciclopedia libre. Ejemplo: bórralo desde el panel.",
-      "category": "Referencia",
-      "tags": ["ejemplo"],
-      "added": "2026-12-20T00:00:00.000Z"
-    },
-    {
-      "id": "ejemplo-2",
-      "title": "GitHub Pages",
-      "url": "https://pages.github.com",
-      "description": "Documentación para publicar sitios estáticos.",
-      "category": "Desarrollo",
-      "tags": ["ejemplo", "hosting"],
-      "added": "2026-12-20T00:00:01.000Z"
+      "id": "mxw1vn9kle3w",
+      "title": "juegos",
+      "url": "https://catalogopancho.github.io/",
+      "description": "descarga juegos",
+      "category": "instalación",
+      "tags": [
+        "gratis",
+        "ps5"
+      ],
+      "added": "2026-12-20T16:18:20.936Z"
     }
   ]
 }
