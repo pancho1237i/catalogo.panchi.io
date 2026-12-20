@@ -40,6 +40,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => { try{ const p=new URL(u); return /^https?:$/.test(p.protocol)?p.href:null; }catch{ return null; } };
+const hue = s => { let h = 0; for(const ch of String(s)) h = (h*31 + ch.charCodeAt(0)) % 360; return h; };
 const safeImg = p => /^images\/[\w.\-]+$/.test(p || '') ? p : null;
 
 /* Tema */
@@ -90,7 +91,7 @@ function render(){
   const q = $('search').value.trim().toLowerCase();
   const list = LINKS.filter(l =>
     (category === 'all' || l.category === category) &&
-    (!q || [l.title,l.description,l.category,...(l.tags||[])].join(' ').toLowerCase().includes(q)));
+    (!q || [l.title,l.description,l.category,...(l.tags||[]),...(l.fields||[]).map(f=>f.name+' '+f.value)].join(' ').toLowerCase().includes(q)));
   $('count').textContent = list.length + (list.length === 1 ? ' enlace' : ' enlaces');
   $('empty').hidden = list.length > 0;
   $('grid').innerHTML = list.map(l => {
@@ -103,6 +104,7 @@ function render(){
       <div class="card-body">
         <h3>${esc(l.title)}</h3>
         <div class="host">${esc(host)}</div>
+        ${(l.fields||[]).length ? `<div class="fields">${l.fields.filter(f=>f.value).map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : ''}
         ${l.description ? `<p class="desc">${esc(l.description)}</p>` : ''}
         <div class="tags">${l.category?`<span class="tag cat">${esc(l.category)}</span>`:''}${(l.tags||[]).map(t=>`<span class="tag">#${esc(t)}</span>`).join('')}</div>
       </div>

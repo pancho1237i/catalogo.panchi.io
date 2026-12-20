@@ -40,8 +40,8 @@
 
   <!-- Editor -->
   <div id="editor" hidden>
-    <section class="panel">
-      <h2>Título e imagen de la página</h2>
+    <details class="panel">
+      <summary>Título e imagen de la página</summary>
       <div class="form">
         <div><label>Título</label><input id="siteTitle"></div>
         <div><label>Descripción</label><input id="siteDesc"></div>
@@ -57,7 +57,7 @@
           </div>
         </div>
       </div>
-    </section>
+    </details>
 
     <section class="panel">
       <h2 id="formTitle">Añadir enlace</h2>
@@ -66,7 +66,18 @@
         <div><label>Título *</label><input id="fTitle"></div>
         <div><label>Categoría</label><input id="fCat" list="catList" placeholder="Ej: Trabajo"><datalist id="catList"></datalist></div>
         <div class="full"><label>Descripción</label><textarea id="fDesc" rows="2"></textarea></div>
-        <div class="full"><label>Etiquetas (separadas por coma)</label><input id="fTags" placeholder="util, gratis"></div>
+        <div class="full">
+          <label>Etiquetas de colores (opcional)</label>
+          <div id="fieldRows"></div>
+          <div class="presets">
+            <button type="button" class="btn ghost small" data-preset="Tamaño">+ Tamaño</button>
+            <button type="button" class="btn ghost small" data-preset="Versión">+ Versión</button>
+            <button type="button" class="btn ghost small" data-preset="Formato">+ Formato</button>
+            <button type="button" class="btn ghost small" data-preset="Notas">+ Notas</button>
+            <button type="button" class="btn ghost small" data-preset="">+ Otra</button>
+          </div>
+          <p class="note">Aparecen en la tarjeta como "Nombre: valor". Pulsa un botón para añadir una fila y escribe el valor.</p>
+        </div>
         <div class="full">
           <label>Imagen del enlace (portada de la tarjeta)</label>
           <div class="imgbox">
@@ -106,7 +117,8 @@ try{ const t = localStorage.getItem('theme'); document.documentElement.setAttrib
 
 const CFG_KEY = 'enlaces-admin';
 let cfg = null, sha = null, data = null, dirty = false, editingId = null;
-let fImg = '';            // ruta de la imagen del formulario
+let fImg = '';
+let fFields = [];            // ruta de la imagen del formulario
 const pending = {};       // ruta -> {b64, dataUrl}: imágenes aún no subidas
 
 function showMsg(text, type='err'){
@@ -197,6 +209,29 @@ $('fImgFile').onchange = async e => {
 };
 $('fImgClear').onclick = () => { fImg = ''; showPrev($('fImgPrev'), $('fImgClear'), ''); };
 
+/* ---------- Etiquetas con nombre ---------- */
+function renderFields(){
+  $('fieldRows').innerHTML = fFields.map((f,i) => `
+    <div class="frow">
+      <input data-i="${i}" data-k="name" value="${esc(f.name)}" placeholder="Nombre (ej: Tamaño)" aria-label="Nombre">
+      <input data-i="${i}" data-k="value" value="${esc(f.value)}" placeholder="Valor (ej: 24 GB)" aria-label="Valor">
+      <button type="button" class="btn danger small" data-rm="${i}" aria-label="Quitar">✕</button>
+    </div>`).join('');
+}
+$('fieldRows').addEventListener('input', e => {
+  const i = e.target.dataset.i; if(i === undefined) return;
+  fFields[i][e.target.dataset.k] = e.target.value;
+});
+$('fieldRows').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if(!b) return;
+  fFields.splice(+b.dataset.rm, 1); renderFields();
+});
+document.querySelector('.presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-preset]'); if(!b) return;
+  fFields.push({name: b.dataset.preset, value: ''}); renderFields();
+  const last = $('fieldRows').querySelectorAll('input'); last[last.length-1].focus();
+});
+
 /* ---------- Conexión ---------- */
 async function start(){
   showMsg('');
@@ -248,8 +283,8 @@ $('list').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
   if(ed){
     const l = data.links.find(x => x.id === ed.dataset.edit); if(!l) return;
-    editingId = l.id; fImg = l.image || '';
-    $('fUrl').value=l.url; $('fTitle').value=l.title; $('fCat').value=l.category||''; $('fDesc').value=l.description||''; $('fTags').value=(l.tags||[]).join(', ');
+    editingId = l.id; fImg = l.image || ''; fFields = (l.fields||[]).map(f => ({...f})); renderFields();
+    $('fUrl').value=l.url; $('fTitle').value=l.title; $('fCat').value=l.category||''; $('fDesc').value=l.description||'';
     showPrev($('fImgPrev'), $('fImgClear'), fImg);
     $('formTitle').textContent='Editar enlace'; $('fSave').textContent='Guardar enlace'; $('fCancel').hidden=false;
     $('fUrl').scrollIntoView({behavior:'smooth',block:'center'});
@@ -265,8 +300,8 @@ $('list').addEventListener('click', e => {
 });
 
 function resetForm(){
-  editingId = null; fImg = '';
-  ['fUrl','fTitle','fCat','fDesc','fTags'].forEach(id => $(id).value='');
+  editingId = null; fImg = ''; fFields = []; renderFields();
+  ['fUrl','fTitle','fCat','fDesc'].forEach(id => $(id).value='');
   showPrev($('fImgPrev'), $('fImgClear'), '');
   $('formTitle').textContent='Añadir enlace'; $('fSave').textContent='Añadir'; $('fCancel').hidden=true;
 }
@@ -282,7 +317,7 @@ $('fSave').onclick = () => {
     title, url,
     description: $('fDesc').value.trim(),
     category: $('fCat').value.trim(),
-    tags: $('fTags').value.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean),
+    fields: fFields.filter(f => f.value.trim()).map(f => ({name: f.name.trim(), value: f.value.trim()})),
     image: fImg
   };
   if(editingId){
