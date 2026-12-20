@@ -83,6 +83,28 @@
         }
       ],
       "added": "2026-12-20T19:35:41.612Z"
+    },
+    {
+      "id": "mxw92yj06orn",
+      "title": "Donkey Kong Bananza",
+      "url": "https://cuty.io/m2Ey91",
+      "category": "PS5(PKG)",
+      "description": "port de donkey kong bananza para ps5",
+      "fields": [
+        {
+          "name": "Tamaño",
+          "value": "9.44 GB"
+        },
+        {
+          "name": "Versión",
+          "value": "v0.4.2"
+        },
+        {
+          "name": "Formato",
+          "value": "PKG"
+        }
+      ],
+      "added": "2026-12-20T19:39:59.436Z"
     }
   ]
 }
