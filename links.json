@@ -1,24 +1,16 @@
 {
-  "title": "Mis enlaces",
-  "description": "Una colección de enlaces que me gusta compartir.",
+  "title": "catalogo pancho",
+  "description": "disfruta de la biblioteca",
   "links": [
     {
-      "id": "ejemplo-1",
-      "title": "Wikipedia",
-      "url": "https://es.wikipedia.org",
-      "description": "Enciclopedia libre. Ejemplo: bórralo desde el panel.",
-      "category": "Referencia",
-      "tags": ["ejemplo"],
-      "added": "2026-12-20T00:00:00.000Z"
-    },
-    {
-      "id": "ejemplo-2",
-      "title": "GitHub Pages",
-      "url": "https://pages.github.com",
-      "description": "Documentación para publicar sitios estáticos.",
-      "category": "Desarrollo",
-      "tags": ["ejemplo", "hosting"],
-      "added": "2026-12-20T00:00:01.000Z"
+      "id": "mxw3ffz5eny9",
+      "title": "The Legend of Zelda Ocarina of Time Remake",
+      "url": "https://vikingfile.com/f/WMrHlEqd1v#[zelda%20ocarine%20of%20time]%20-%20[PPSA93339].pkg",
+      "description": "",
+      "category": "ps5",
+      "tags": [],
+      "image": "images/l-1797786100933.jpg",
+      "added": "2026-12-20T17:01:44.225Z"
     }
   ]
 }
