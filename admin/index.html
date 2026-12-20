@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Panel privado</title>
+<link rel="stylesheet" href="../estilos.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>🔒 Panel privado</h1>
+    <p>Solo funciona con tu token de GitHub. Los visitantes no pueden guardar nada.</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="../">← Ver página</a>
+    <button class="btn ghost" id="logout" hidden>Cerrar sesión</button>
+  </div>
+</header>
+
+<main>
+  <div id="msg"></div>
+
+  <!-- Conexión -->
+  <section class="panel" id="loginPanel">
+    <h2>Conectar con GitHub</h2>
+    <div class="form">
+      <div><label>Usuario de GitHub</label><input id="owner" placeholder="tu-usuario"></div>
+      <div><label>Repositorio</label><input id="repo" placeholder="mis-enlaces"></div>
+      <div><label>Rama</label><input id="branch" value="main"></div>
+      <div><label>Token (fine-grained)</label><input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></div>
+      <div class="full"><button class="btn" id="connect">Conectar</button></div>
+    </div>
+    <p class="note">El token se guarda solo en este navegador (localStorage). Debe tener permiso <b>Contents: Read and write</b> únicamente sobre este repositorio.</p>
+  </section>
+
+  <!-- Editor -->
+  <div id="editor" hidden>
+    <section class="panel">
+      <h2>Ajustes de la página</h2>
+      <div class="form">
+        <div><label>Título</label><input id="siteTitle"></div>
+        <div><label>Descripción</label><input id="siteDesc"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="formTitle">Añadir enlace</h2>
+      <div class="form">
+        <div class="full"><label>URL *</label><input id="fUrl" type="url" placeholder="https://…"></div>
+        <div><label>Título *</label><input id="fTitle"></div>
+        <div><label>Categoría</label><input id="fCat" list="catList" placeholder="Ej: Trabajo"><datalist id="catList"></datalist></div>
+        <div class="full"><label>Descripción</label><textarea id="fDesc" rows="2"></textarea></div>
+        <div class="full"><label>Etiquetas (separadas por coma)</label><input id="fTags" placeholder="util, gratis"></div>
+        <div class="full row">
+          <button class="btn ok" id="fSave">Añadir</button>
+          <button class="btn ghost" id="fCancel" hidden>Cancelar edición</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0">Enlaces (<span id="n">0</span>)</h2>
+        <button class="btn ok" id="publish" disabled>Publicar cambios</button>
+      </div>
+      <p class="note" id="dirtyNote" hidden>Tienes cambios sin publicar.</p>
+      <div id="list"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => { try{ const p=new URL(u); return /^https?:$/.test(p.protocol)?p.href:null; }catch{ return null; } };
+
+/* Tema compartido con la página pública */
+try{ const t = localStorage.getItem('theme'); if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme', t); else document.documentElement.setAttribute('data-theme','dark'); }catch{}
+
+const CFG_KEY = 'enlaces-admin';
+let cfg = null, sha = null, data = null, dirty = false, editingId = null;
+
+function showMsg(text, type='err'){
+  $('msg').innerHTML = text ? `<div class="msg ${type==='err'?'err':'good'}">${esc(text)}</div>` : '';
+}
+function setDirty(v){
+  dirty = v; $('publish').disabled = !v; $('dirtyNote').hidden = !v;
+}
+window.addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue=''; } });
+
+/* Autorrelleno de usuario/repo si estás en usuario.github.io/repo/admin/ */
+(function guess(){
+  const m = location.hostname.match(/^(.+)\.github\.io$/);
+  if(m){ $('owner').value = m[1]; const seg = location.pathname.split('/').filter(Boolean)[0]; $('repo').value = (seg && seg !== 'admin') ? seg : m[1] + '.github.io'; }
+})();
+
+/* GitHub API */
+const b64decode = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')), c => c.charCodeAt(0)));
+const b64encode = s => { const bytes = new TextEncoder().encode(s); let bin=''; bytes.forEach(b => bin += String.fromCharCode(b)); return btoa(bin); };
+
+async function gh(method, body){
+  const url = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/links.json` + (method==='GET' ? `?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}` : '');
+  const r = await fetch(url, {
+    method,
+    headers: {Authorization:`Bearer ${cfg.token}`, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(body?{'Content-Type':'application/json'}:{})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if(!r.ok){
+    const e = new Error(r.status + ''); e.status = r.status;
+    try{ e.detail = (await r.json()).message; }catch{}
+    throw e;
+  }
+  return r.json();
+}
+
+function explain(e){
+  if(e.status===401) return 'Token inválido o caducado.';
+  if(e.status===403||e.status===404) return 'Sin acceso: revisa usuario, repositorio y que el token tenga Contents: Read and write.';
+  if(e.status===409||e.status===422) return 'El archivo cambió en GitHub. Recarga el panel e inténtalo de nuevo.';
+  return 'Error de red o de GitHub (' + (e.detail || e.message) + ').';
+}
+
+async function loadData(){
+  const f = await gh('GET');
+  sha = f.sha;
+  data = JSON.parse(b64decode(f.content));
+  if(!Array.isArray(data.links)) data.links = [];
+}
+
+/* Conexión */
+async function start(){
+  showMsg('');
+  try{
+    await loadData();
+    $('loginPanel').hidden = true; $('editor').hidden = false; $('logout').hidden = false;
+    $('siteTitle').value = data.title || ''; $('siteDesc').value = data.description || '';
+    renderList(); setDirty(false);
+  }catch(e){
+    showMsg(explain(e));
+    $('loginPanel').hidden = false; $('editor').hidden = true;
+  }
+}
+$('connect').onclick = () => {
+  cfg = {owner:$('owner').value.trim(), repo:$('repo').value.trim(), branch:$('branch').value.trim()||'main', token:$('token').value.trim()};
+  if(!cfg.owner||!cfg.repo||!cfg.token){ showMsg('Completa usuario, repositorio y token.'); return; }
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch{}
+  start();
+};
+$('logout').onclick = () => {
+  if(dirty && !confirm('Tienes cambios sin publicar. ¿Salir igualmente?')) return;
+  try{ localStorage.removeItem(CFG_KEY); }catch{}
+  location.reload();
+};
+try{
+  const s = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+  if(s && s.token){ cfg = s; $('owner').value=s.owner; $('repo').value=s.repo; $('branch').value=s.branch; start(); }
+}catch{}
+
+/* Lista */
+function renderList(){
+  const items = [...data.links].sort((a,b) => String(b.added||'').localeCompare(String(a.added||'')));
+  $('n').textContent = items.length;
+  $('catList').innerHTML = [...new Set(data.links.map(l=>l.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+  $('list').innerHTML = items.length ? items.map(l => `
+    <div class="admin-item">
+      <div class="info"><b>${esc(l.title)}</b><span>${esc(l.category ? l.category + ' · ' : '')}${esc(l.url)}</span></div>
+      <div class="row">
+        <button class="btn ghost small" data-edit="${esc(l.id)}">Editar</button>
+        <button class="btn danger small" data-del="${esc(l.id)}">Borrar</button>
+      </div>
+    </div>`).join('') : '<p class="empty">Aún no hay enlaces.</p>';
+}
+$('list').addEventListener('click', e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if(ed){
+    const l = data.links.find(x => x.id === ed.dataset.edit); if(!l) return;
+    editingId = l.id;
+    $('fUrl').value=l.url; $('fTitle').value=l.title; $('fCat').value=l.category||''; $('fDesc').value=l.description||''; $('fTags').value=(l.tags||[]).join(', ');
+    $('formTitle').textContent='Editar enlace'; $('fSave').textContent='Guardar enlace'; $('fCancel').hidden=false;
+    $('fUrl').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  if(del){
+    const l = data.links.find(x => x.id === del.dataset.del);
+    if(l && confirm(`¿Borrar "${l.title}"?`)){
+      data.links = data.links.filter(x => x.id !== l.id);
+      if(editingId === l.id) resetForm();
+      setDirty(true); renderList();
+    }
+  }
+});
+
+function resetForm(){
+  editingId = null;
+  ['fUrl','fTitle','fCat','fDesc','fTags'].forEach(id => $(id).value='');
+  $('formTitle').textContent='Añadir enlace'; $('fSave').textContent='Añadir'; $('fCancel').hidden=true;
+}
+$('fCancel').onclick = resetForm;
+
+$('fSave').onclick = () => {
+  const url = safeUrl($('fUrl').value.trim());
+  const title = $('fTitle').value.trim();
+  if(!url){ showMsg('La URL debe empezar por http:// o https://'); return; }
+  if(!title){ showMsg('Falta el título.'); return; }
+  showMsg('');
+  const entry = {
+    title, url,
+    description: $('fDesc').value.trim(),
+    category: $('fCat').value.trim(),
+    tags: $('fTags').value.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean)
+  };
+  if(editingId){
+    const i = data.links.findIndex(x => x.id === editingId);
+    data.links[i] = {...data.links[i], ...entry};
+  }else{
+    data.links.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ...entry, added: new Date().toISOString()});
+  }
+  resetForm(); setDirty(true); renderList();
+};
+
+['siteTitle','siteDesc'].forEach(id => $(id).addEventListener('input', () => {
+  data.title = $('siteTitle').value; data.description = $('siteDesc').value; setDirty(true);
+}));
+
+/* Publicar */
+$('publish').onclick = async () => {
+  $('publish').disabled = true; $('publish').textContent = 'Publicando…';
+  try{
+    const res = await gh('PUT', {
+      message: 'Actualizar enlaces desde el panel',
+      content: b64encode(JSON.stringify(data, null, 2) + '\n'),
+      sha, branch: cfg.branch
+    });
+    sha = res.content.sha; setDirty(false);
+    showMsg('Publicado. GitHub Pages tarda 1–2 minutos en reflejar los cambios.', 'ok');
+  }catch(e){
+    showMsg(explain(e)); setDirty(true);
+  }
+  $('publish').textContent = 'Publicar cambios';
+};
+</script>
+</body>
+</html>
