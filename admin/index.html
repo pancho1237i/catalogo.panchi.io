@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Panel privado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilos.css">
+<link rel="stylesheet" href="../estilos.css?v=5">
 </head>
 <body>
 <header class="band">
   <div class="band-in">
     <div class="titles">
       <h1>Panel privado</h1>
-      <p>Solo funciona con tu token de GitHub. Los visitantes no pueden guardar nada.</p>
+      <p>Aquí ves tus tarjetas como las ve el público. Al pulsar Guardar, el cambio se publica solo.</p>
     </div>
     <div class="actions">
       <a class="btn ghost" href="../">Ver página</a>
@@ -40,32 +40,39 @@
 
   <!-- Editor -->
   <div id="editor" hidden>
-    <details class="panel">
-      <summary>Título e imagen de la página</summary>
-      <div class="form">
-        <div><label>Título</label><input id="siteTitle"></div>
-        <div><label>Descripción</label><input id="siteDesc"></div>
-        <div class="full">
-          <label>Logo o imagen del título (aparece en la banda roja)</label>
-          <div class="imgbox">
-            <img class="preview logo" id="logoPrev" alt="" hidden>
-            <div class="picker">
-              <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif">
-              <p class="note">Mejor PNG con fondo transparente. Se reduce a 400 px de ancho.</p>
-            </div>
-            <button class="btn ghost small" id="logoClear" hidden>Quitar logo</button>
-          </div>
-        </div>
+    <div class="admin-bar">
+      <div class="row">
+        <button class="btn ok" id="addBtn">+ Añadir enlace</button>
+        <button class="btn ghost" id="settingsBtn">Título y logo de la página</button>
       </div>
-    </details>
+      <span class="count" id="n"></span>
+    </div>
+    <div id="retryBar" class="msg err" hidden>
+      Hay cambios que no se pudieron guardar.
+      <button class="btn small" id="retry" style="margin-left:8px">Reintentar guardado</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="empty" hidden>Todavía no hay enlaces. Pulsa "+ Añadir enlace" para crear el primero.</p>
+  </div>
+</main>
 
-    <section class="panel">
-      <h2 id="formTitle">Añadir enlace</h2>
+<!-- Ventana: añadir / editar enlace -->
+<dialog id="linkDlg" aria-label="Enlace">
+  <div class="edit">
+    <h2 id="dlgTitle">Añadir enlace</h2>
+    <div class="editgrid">
+      <div>
+        <label style="font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px">Imagen (portada)</label>
+        <div id="imgBox"></div>
+        <label class="btn ghost small filebtn">Elegir imagen<input type="file" id="fImgFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+        <button class="btn ghost small" id="fImgClear" type="button" hidden>Quitar</button>
+        <p class="note">Mejor vertical. Se reduce sola.</p>
+      </div>
       <div class="form">
-        <div class="full"><label>URL *</label><input id="fUrl" type="url" placeholder="https://…"></div>
-        <div><label>Título *</label><input id="fTitle"></div>
-        <div><label>Categoría</label><input id="fCat" list="catList" placeholder="Ej: Trabajo"><datalist id="catList"></datalist></div>
-        <div class="full"><label>Descripción</label><textarea id="fDesc" rows="2"></textarea></div>
+        <div class="full"><label>Título *</label><input id="fTitle" placeholder="Nombre que verán los visitantes"></div>
+        <div class="full"><label>Dirección del enlace (URL) *</label><input id="fUrl" type="url" placeholder="https://…"></div>
+        <div class="full"><label>Categoría (para filtrar)</label><input id="fCat" list="catList" placeholder="Ej: Tutoriales"><datalist id="catList"></datalist></div>
+        <div class="full"><label>Descripción</label><textarea id="fDesc" rows="3" placeholder="Qué hay en este enlace"></textarea></div>
         <div class="full">
           <label>Etiquetas de colores (opcional)</label>
           <div id="fieldRows"></div>
@@ -76,56 +83,59 @@
             <button type="button" class="btn ghost small" data-preset="Notas">+ Notas</button>
             <button type="button" class="btn ghost small" data-preset="">+ Otra</button>
           </div>
-          <p class="note">Aparecen en la tarjeta como "Nombre: valor". Pulsa un botón para añadir una fila y escribe el valor.</p>
-        </div>
-        <div class="full">
-          <label>Imagen del enlace (portada de la tarjeta)</label>
-          <div class="imgbox">
-            <img class="preview" id="fImgPrev" alt="" hidden>
-            <div class="picker">
-              <input type="file" id="fImgFile" accept="image/png,image/jpeg,image/webp,image/gif">
-              <p class="note">Opcional. Se reduce a 800 px de ancho. Sin imagen se muestra la inicial del título.</p>
-            </div>
-            <button class="btn ghost small" id="fImgClear" hidden>Quitar imagen</button>
-          </div>
-        </div>
-        <div class="full row">
-          <button class="btn ok" id="fSave">Añadir</button>
-          <button class="btn ghost" id="fCancel" hidden>Cancelar edición</button>
         </div>
       </div>
-    </section>
-
-    <section class="panel">
-      <div class="row" style="justify-content:space-between;margin-bottom:8px">
-        <h2 style="margin:0">Enlaces (<span id="n">0</span>)</h2>
-        <button class="btn ok" id="publish" disabled>Publicar cambios</button>
-      </div>
-      <p class="note" id="dirtyNote" hidden>Tienes cambios sin publicar.</p>
-      <div id="list"></div>
-    </section>
+    </div>
+    <div id="dlgMsg"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn ghost" id="cancelLink" type="button">Cancelar</button>
+      <button class="btn ok" id="saveLink" type="button">Guardar</button>
+    </div>
   </div>
-</main>
+</dialog>
+
+<!-- Ventana: título y logo -->
+<dialog id="setDlg" aria-label="Título y logo">
+  <div class="edit">
+    <h2>Título y logo de la página</h2>
+    <div class="form">
+      <div class="full"><label>Título</label><input id="siteTitle"></div>
+      <div class="full"><label>Descripción</label><input id="siteDesc"></div>
+      <div class="full">
+        <label>Logo (aparece en la banda roja)</label>
+        <div class="imgbox">
+          <img class="preview logo" id="logoPrev" alt="" hidden>
+          <label class="btn ghost small filebtn">Elegir logo<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+          <button class="btn ghost small" id="logoClear" type="button" hidden>Quitar logo</button>
+        </div>
+        <p class="note">Mejor PNG con fondo transparente.</p>
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn ghost" id="cancelSet" type="button">Cancelar</button>
+      <button class="btn ok" id="saveSet" type="button">Guardar</button>
+    </div>
+  </div>
+</dialog>
 
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => { try{ const p=new URL(u); return /^https?:$/.test(p.protocol)?p.href:null; }catch{ return null; } };
+const hue = s => { let h = 0; for(const ch of String(s)) h = (h*31 + ch.charCodeAt(0)) % 360; return h; };
+const hostOf = u => { try{ return new URL(u).hostname.replace(/^www\./,''); }catch{ return ''; } };
 
 try{ const t = localStorage.getItem('theme'); document.documentElement.setAttribute('data-theme', t==='light'||t==='dark' ? t : 'dark'); }catch{}
 
 const CFG_KEY = 'enlaces-admin';
-let cfg = null, sha = null, data = null, dirty = false, editingId = null;
-let fImg = '';
-let fFields = [];            // ruta de la imagen del formulario
-const pending = {};       // ruta -> {b64, dataUrl}: imágenes aún no subidas
+let cfg = null, sha = null, data = null, dirty = false, saving = false;
+let editingId = null, fImg = '', fFields = [], sLogo = '';
+const pending = {};   // ruta -> {b64, dataUrl, up}
 
-function showMsg(text, type='err'){
-  $('msg').innerHTML = text ? `<div class="msg ${type==='err'?'err':'good'}">${esc(text)}</div>` : '';
+function showMsg(text, type='err', box='msg'){
+  $(box).innerHTML = text ? `<div class="msg ${type}">${esc(text)}</div>` : '';
 }
-function setDirty(v){ dirty = v; $('publish').disabled = !v; $('dirtyNote').hidden = !v; }
-window.addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
 (function guess(){
   const m = location.hostname.match(/^(.+)\.github\.io$/);
@@ -156,16 +166,39 @@ function explain(e){
   if(e.status===409||e.status===422) return 'El archivo cambió en GitHub. Recarga el panel e inténtalo de nuevo.';
   return 'Error de red o de GitHub (' + (e.detail || e.message) + ').';
 }
-async function loadData(){
-  const f = await gh('GET', 'links.json');
-  sha = f.sha;
-  data = JSON.parse(b64decode(f.content));
-  if(!Array.isArray(data.links)) data.links = [];
+
+/* Guarda en GitHub: primero las imágenes en uso, luego links.json */
+async function persist(okText){
+  if(saving) return false;
+  saving = true; showMsg('Guardando y publicando…', 'info');
+  try{
+    const used = new Set([data.logo, ...data.links.map(l => l.image)].filter(Boolean));
+    for(const p of used){
+      if(pending[p] && !pending[p].up){
+        await gh('PUT', p, {message:'Subir imagen desde el panel', content: pending[p].b64, branch: cfg.branch});
+        pending[p].up = true;
+      }
+    }
+    const out = {...data}; if(!out.logo) delete out.logo;
+    out.links = data.links.map(l => { const c = {...l}; if(!c.image) delete c.image; if(!(c.fields||[]).length) delete c.fields; return c; });
+    const res = await gh('PUT', 'links.json', {
+      message: 'Actualizar enlaces desde el panel',
+      content: b64encode(JSON.stringify(out, null, 2) + '\n'),
+      sha, branch: cfg.branch
+    });
+    sha = res.content.sha; dirty = false; $('retryBar').hidden = true;
+    showMsg((okText || 'Guardado') + ' Se verá en la página en 1–2 minutos.', 'good');
+    return true;
+  }catch(e){
+    dirty = true; $('retryBar').hidden = false; showMsg(explain(e));
+    return false;
+  }finally{ saving = false; renderGrid(); }
 }
+$('retry').onclick = () => persist('Guardado.');
+window.addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue=''; } });
 
 /* ---------- Imágenes ---------- */
 const imgSrc = p => p ? (pending[p] ? pending[p].dataUrl : '../' + p) : '';
-
 async function processImage(file, maxW, png){
   const url = URL.createObjectURL(file);
   try{
@@ -177,39 +210,54 @@ async function processImage(file, maxW, png){
     if(!png){ ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height); }
     ctx.drawImage(img, 0, 0, c.width, c.height);
     const dataUrl = c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85);
-    return {dataUrl, b64: dataUrl.split(',')[1]};
+    return {dataUrl, b64: dataUrl.split(',')[1], up:false};
   } finally { URL.revokeObjectURL(url); }
 }
-function showPrev(imgEl, clearBtn, path){
-  imgEl.hidden = !path; clearBtn.hidden = !path;
-  if(path) imgEl.src = imgSrc(path);
+
+/* ---------- Tarjetas (igual que la página pública) ---------- */
+function cardHtml(l){
+  const cover = l.image ? `<img class="cover" src="${esc(imgSrc(l.image))}" alt="">`
+                        : `<div class="cover ph" aria-hidden="true">${esc((l.title||'?')[0]).toUpperCase()}</div>`;
+  const fields = (l.fields||[]).filter(f=>f.value);
+  return `<div class="card">
+    ${cover}
+    <div class="card-body">
+      <h3>${esc(l.title)}</h3>
+      <div class="host">${esc(hostOf(l.url))}</div>
+      ${fields.length ? `<div class="fields">${fields.map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : ''}
+      ${l.category ? `<div class="tags"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
+    </div>
+    <div class="card-actions">
+      <button class="btn ghost small" data-edit="${esc(l.id)}">Editar</button>
+      <button class="btn danger small" data-del="${esc(l.id)}">Borrar</button>
+    </div>
+  </div>`;
 }
+function renderGrid(){
+  const items = [...data.links].sort((a,b) => String(b.added||'').localeCompare(String(a.added||'')));
+  $('n').textContent = items.length + (items.length === 1 ? ' enlace' : ' enlaces');
+  $('empty').hidden = items.length > 0;
+  $('grid').innerHTML = items.map(cardHtml).join('');
+  $('catList').innerHTML = [...new Set(data.links.map(l=>l.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+}
+$('grid').addEventListener('click', async e => {
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if(ed) openLink(ed.dataset.edit);
+  if(del){
+    const l = data.links.find(x => x.id === del.dataset.del);
+    if(l && confirm(`¿Borrar "${l.title}"? Esta acción se publica de inmediato.`)){
+      data.links = data.links.filter(x => x.id !== l.id);
+      renderGrid(); await persist('Enlace borrado.');
+    }
+  }
+});
 
-$('logoFile').onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try{
-    const r = await processImage(f, 400, true);
-    const path = `images/logo-${Date.now()}.png`;
-    pending[path] = r; data.logo = path;
-    showPrev($('logoPrev'), $('logoClear'), path); setDirty(true); showMsg('');
-  }catch{ showMsg('No se pudo leer esa imagen.'); }
-  e.target.value = '';
-};
-$('logoClear').onclick = () => { data.logo = ''; showPrev($('logoPrev'), $('logoClear'), ''); setDirty(true); };
-
-$('fImgFile').onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  try{
-    const r = await processImage(f, 800, false);
-    const path = `images/l-${Date.now()}.jpg`;
-    pending[path] = r; fImg = path;
-    showPrev($('fImgPrev'), $('fImgClear'), path); showMsg('');
-  }catch{ showMsg('No se pudo leer esa imagen.'); }
-  e.target.value = '';
-};
-$('fImgClear').onclick = () => { fImg = ''; showPrev($('fImgPrev'), $('fImgClear'), ''); };
-
-/* ---------- Etiquetas con nombre ---------- */
+/* ---------- Ventana de enlace ---------- */
+function renderImgBox(){
+  $('imgBox').innerHTML = fImg ? `<img class="cover" src="${esc(imgSrc(fImg))}" alt="">`
+                               : `<div class="cover ph" aria-hidden="true">+</div>`;
+  $('fImgClear').hidden = !fImg;
+}
 function renderFields(){
   $('fieldRows').innerHTML = fFields.map((f,i) => `
     <div class="frow">
@@ -218,32 +266,85 @@ function renderFields(){
       <button type="button" class="btn danger small" data-rm="${i}" aria-label="Quitar">✕</button>
     </div>`).join('');
 }
-$('fieldRows').addEventListener('input', e => {
-  const i = e.target.dataset.i; if(i === undefined) return;
-  fFields[i][e.target.dataset.k] = e.target.value;
-});
-$('fieldRows').addEventListener('click', e => {
-  const b = e.target.closest('[data-rm]'); if(!b) return;
-  fFields.splice(+b.dataset.rm, 1); renderFields();
-});
+$('fieldRows').addEventListener('input', e => { const i = e.target.dataset.i; if(i !== undefined) fFields[i][e.target.dataset.k] = e.target.value; });
+$('fieldRows').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(b){ fFields.splice(+b.dataset.rm, 1); renderFields(); } });
 document.querySelector('.presets').addEventListener('click', e => {
   const b = e.target.closest('[data-preset]'); if(!b) return;
   fFields.push({name: b.dataset.preset, value: ''}); renderFields();
-  const last = $('fieldRows').querySelectorAll('input'); last[last.length-1].focus();
+  const inp = $('fieldRows').querySelectorAll('input'); inp[inp.length-1].focus();
 });
+$('fImgFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const path = `images/l-${Date.now()}.jpg`;
+    pending[path] = await processImage(f, 800, false); fImg = path; renderImgBox(); showMsg('', '', 'dlgMsg');
+  }catch{ showMsg('No se pudo leer esa imagen.', 'err', 'dlgMsg'); }
+  e.target.value = '';
+};
+$('fImgClear').onclick = () => { fImg = ''; renderImgBox(); };
+
+function openLink(id){
+  const l = id ? data.links.find(x => x.id === id) : null;
+  editingId = l ? l.id : null;
+  fImg = l?.image || ''; fFields = (l?.fields || []).map(f => ({...f}));
+  $('dlgTitle').textContent = l ? 'Editar enlace' : 'Añadir enlace';
+  $('fTitle').value = l?.title || ''; $('fUrl').value = l?.url || '';
+  $('fCat').value = l?.category || ''; $('fDesc').value = l?.description || '';
+  renderImgBox(); renderFields(); showMsg('', '', 'dlgMsg');
+  $('linkDlg').showModal();
+}
+$('addBtn').onclick = () => openLink(null);
+$('cancelLink').onclick = () => $('linkDlg').close();
+$('saveLink').onclick = async () => {
+  const title = $('fTitle').value.trim(), url = safeUrl($('fUrl').value.trim());
+  if(!title){ showMsg('Escribe el título.', 'err', 'dlgMsg'); return; }
+  if(!url){ showMsg('La dirección debe empezar por http:// o https://', 'err', 'dlgMsg'); return; }
+  const entry = {
+    title, url, image: fImg,
+    category: $('fCat').value.trim(),
+    description: $('fDesc').value.trim(),
+    fields: fFields.filter(f => f.value.trim()).map(f => ({name: f.name.trim(), value: f.value.trim()}))
+  };
+  if(editingId){
+    const i = data.links.findIndex(x => x.id === editingId);
+    data.links[i] = {...data.links[i], ...entry};
+  }else{
+    data.links.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ...entry, added: new Date().toISOString()});
+  }
+  $('linkDlg').close(); renderGrid();
+  await persist(editingId ? 'Cambios guardados.' : 'Enlace añadido.');
+};
+
+/* ---------- Ventana de título y logo ---------- */
+function renderLogo(){ $('logoPrev').hidden = !sLogo; $('logoClear').hidden = !sLogo; if(sLogo) $('logoPrev').src = imgSrc(sLogo); }
+$('settingsBtn').onclick = () => {
+  $('siteTitle').value = data.title || ''; $('siteDesc').value = data.description || '';
+  sLogo = data.logo || ''; renderLogo(); $('setDlg').showModal();
+};
+$('logoFile').onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{ const path = `images/logo-${Date.now()}.png`; pending[path] = await processImage(f, 400, true); sLogo = path; renderLogo(); }
+  catch{ showMsg('No se pudo leer esa imagen.'); }
+  e.target.value = '';
+};
+$('logoClear').onclick = () => { sLogo = ''; renderLogo(); };
+$('cancelSet').onclick = () => $('setDlg').close();
+$('saveSet').onclick = async () => {
+  data.title = $('siteTitle').value.trim(); data.description = $('siteDesc').value.trim(); data.logo = sLogo;
+  $('setDlg').close(); await persist('Título y logo guardados.');
+};
 
 /* ---------- Conexión ---------- */
 async function start(){
   showMsg('');
   try{
-    await loadData();
+    const f = await gh('GET', 'links.json');
+    sha = f.sha; data = JSON.parse(b64decode(f.content));
+    if(!Array.isArray(data.links)) data.links = [];
     $('loginPanel').hidden = true; $('editor').hidden = false; $('logout').hidden = false;
-    $('siteTitle').value = data.title || ''; $('siteDesc').value = data.description || '';
-    showPrev($('logoPrev'), $('logoClear'), data.logo || '');
-    renderList(); setDirty(false);
+    renderGrid();
   }catch(e){
-    showMsg(explain(e));
-    $('loginPanel').hidden = false; $('editor').hidden = true;
+    showMsg(explain(e)); $('loginPanel').hidden = false; $('editor').hidden = true;
   }
 }
 $('connect').onclick = () => {
@@ -253,7 +354,7 @@ $('connect').onclick = () => {
   start();
 };
 $('logout').onclick = () => {
-  if(dirty && !confirm('Tienes cambios sin publicar. ¿Salir igualmente?')) return;
+  if(dirty && !confirm('Hay cambios sin guardar. ¿Salir igualmente?')) return;
   try{ localStorage.removeItem(CFG_KEY); }catch{}
   location.reload();
 };
@@ -261,105 +362,6 @@ try{
   const s = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
   if(s && s.token){ cfg = s; $('owner').value=s.owner; $('repo').value=s.repo; $('branch').value=s.branch; start(); }
 }catch{}
-
-/* ---------- Lista ---------- */
-function renderList(){
-  const items = [...data.links].sort((a,b) => String(b.added||'').localeCompare(String(a.added||'')));
-  $('n').textContent = items.length;
-  $('catList').innerHTML = [...new Set(data.links.map(l=>l.category).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
-  $('list').innerHTML = items.length ? items.map(l => `
-    <div class="admin-item">
-      <div class="left">
-        ${l.image ? `<img class="thumb" src="${esc(imgSrc(l.image))}" alt="">` : '<div class="thumb"></div>'}
-        <div class="info"><b>${esc(l.title)}</b><span>${esc(l.category ? l.category + ' · ' : '')}${esc(l.url)}</span></div>
-      </div>
-      <div class="row">
-        <button class="btn ghost small" data-edit="${esc(l.id)}">Editar</button>
-        <button class="btn danger small" data-del="${esc(l.id)}">Borrar</button>
-      </div>
-    </div>`).join('') : '<p class="empty">Aún no hay enlaces.</p>';
-}
-$('list').addEventListener('click', e => {
-  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
-  if(ed){
-    const l = data.links.find(x => x.id === ed.dataset.edit); if(!l) return;
-    editingId = l.id; fImg = l.image || ''; fFields = (l.fields||[]).map(f => ({...f})); renderFields();
-    $('fUrl').value=l.url; $('fTitle').value=l.title; $('fCat').value=l.category||''; $('fDesc').value=l.description||'';
-    showPrev($('fImgPrev'), $('fImgClear'), fImg);
-    $('formTitle').textContent='Editar enlace'; $('fSave').textContent='Guardar enlace'; $('fCancel').hidden=false;
-    $('fUrl').scrollIntoView({behavior:'smooth',block:'center'});
-  }
-  if(del){
-    const l = data.links.find(x => x.id === del.dataset.del);
-    if(l && confirm(`¿Borrar "${l.title}"?`)){
-      data.links = data.links.filter(x => x.id !== l.id);
-      if(editingId === l.id) resetForm();
-      setDirty(true); renderList();
-    }
-  }
-});
-
-function resetForm(){
-  editingId = null; fImg = ''; fFields = []; renderFields();
-  ['fUrl','fTitle','fCat','fDesc'].forEach(id => $(id).value='');
-  showPrev($('fImgPrev'), $('fImgClear'), '');
-  $('formTitle').textContent='Añadir enlace'; $('fSave').textContent='Añadir'; $('fCancel').hidden=true;
-}
-$('fCancel').onclick = resetForm;
-
-$('fSave').onclick = () => {
-  const url = safeUrl($('fUrl').value.trim());
-  const title = $('fTitle').value.trim();
-  if(!url){ showMsg('La URL debe empezar por http:// o https://'); return; }
-  if(!title){ showMsg('Falta el título.'); return; }
-  showMsg('');
-  const entry = {
-    title, url,
-    description: $('fDesc').value.trim(),
-    category: $('fCat').value.trim(),
-    fields: fFields.filter(f => f.value.trim()).map(f => ({name: f.name.trim(), value: f.value.trim()})),
-    image: fImg
-  };
-  if(editingId){
-    const i = data.links.findIndex(x => x.id === editingId);
-    data.links[i] = {...data.links[i], ...entry};
-  }else{
-    data.links.push({id: Date.now().toString(36)+Math.random().toString(36).slice(2,6), ...entry, added: new Date().toISOString()});
-  }
-  resetForm(); setDirty(true); renderList();
-};
-
-['siteTitle','siteDesc'].forEach(id => $(id).addEventListener('input', () => {
-  data.title = $('siteTitle').value; data.description = $('siteDesc').value; setDirty(true);
-}));
-
-/* ---------- Publicar ---------- */
-$('publish').onclick = async () => {
-  $('publish').disabled = true; $('publish').textContent = 'Publicando…';
-  try{
-    // 1. Subir solo las imágenes que siguen en uso
-    const used = new Set([data.logo, ...data.links.map(l => l.image)].filter(Boolean));
-    for(const p of used){
-      if(pending[p]){
-        await gh('PUT', p, {message:'Subir imagen desde el panel', content: pending[p].b64, branch: cfg.branch});
-        delete pending[p];
-      }
-    }
-    // 2. Guardar links.json
-    const out = {...data}; if(!out.logo) delete out.logo;
-    out.links = data.links.map(l => { const c = {...l}; if(!c.image) delete c.image; return c; });
-    const res = await gh('PUT', 'links.json', {
-      message: 'Actualizar enlaces desde el panel',
-      content: b64encode(JSON.stringify(out, null, 2) + '\n'),
-      sha, branch: cfg.branch
-    });
-    sha = res.content.sha; setDirty(false);
-    showMsg('Publicado. GitHub Pages tarda 1–2 minutos en reflejar los cambios.', 'ok');
-  }catch(e){
-    showMsg(explain(e)); setDirty(true);
-  }
-  $('publish').textContent = 'Publicar cambios';
-};
 </script>
 </body>
 </html>
