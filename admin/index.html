@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Panel privado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilos.css?v=7">
+<link rel="stylesheet" href="../estilos.css?v=8">
 </head>
 <body>
 <header class="band">
@@ -70,7 +70,12 @@
       </div>
       <div class="form">
         <div class="full"><label>Título *</label><input id="fTitle" placeholder="Nombre que verán los visitantes"></div>
-        <div class="full"><label>Dirección del enlace (URL) *</label><input id="fUrl" type="url" placeholder="https://…"></div>
+        <div class="full">
+          <label>Enlaces * (puedes poner varios)</label>
+          <div id="urlRows"></div>
+          <button type="button" class="btn ghost small" id="addUrl">+ Añadir otro enlace</button>
+          <p class="note">Cada enlace tiene su nombre de botón y su descripción. El nombre y la descripción son opcionales.</p>
+        </div>
         <div class="full"><label>Categoría (para filtrar)</label><input id="fCat" list="catList" placeholder="Ej: Tutoriales"><datalist id="catList"></datalist></div>
         <div class="full"><label>Descripción</label><textarea id="fDesc" rows="3" placeholder="Qué hay en este enlace"></textarea></div>
         <div class="full"><label>Fecha de actualización</label><input id="fDate" type="date"><p class="note">Se pone sola con la fecha de hoy al guardar. Cámbiala solo si quieres mostrar otra.</p></div>
@@ -139,7 +144,7 @@ try{ const t = localStorage.getItem('theme'); document.documentElement.setAttrib
 
 const CFG_KEY = 'enlaces-admin';
 let cfg = null, sha = null, data = null, dirty = false, saving = false;
-let editingId = null, fImg = '', fFields = [], sLogo = '';
+let editingId = null, fImg = '', fFields = [], fUrls = [], sLogo = '';
 const pending = {};   // ruta -> {b64, dataUrl, up}
 
 function showMsg(text, type='err', box='msg'){
@@ -232,7 +237,7 @@ function cardHtml(l){
     ${cover}
     <div class="card-body">
       <h3>${esc(l.title)}</h3>
-      <div class="host">${esc(hostOf(l.url))}</div>
+      <div class="host">${esc(hostOf(l.url))}${(l.urls||[]).length > 1 ? ' · ' + l.urls.length + ' enlaces' : ''}</div>
       ${fields.length ? `<div class="fields">${fields.map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : ''}
       ${l.category ? `<div class="tags"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
       <div class="card-foot">${updHtml(l)}</div>
@@ -293,12 +298,39 @@ $('fImgFile').onchange = async e => {
 };
 $('fImgClear').onclick = () => { fImg = ''; renderImgBox(); };
 
+const urlsOf = l => !l ? [] : (Array.isArray(l.urls) && l.urls.length ? l.urls : (l.url ? [{url: l.url}] : []))
+  .map(u => ({label: u.label || '', url: u.url || '', description: u.description || ''}));
+function renderUrls(){
+  $('urlRows').innerHTML = fUrls.map((u, i) => `
+    <div class="urow">
+      <input data-u="${i}" data-k="label" value="${esc(u.label)}" placeholder="Nombre del botón (ej: Descarga 1)" aria-label="Nombre del enlace">
+      <input data-u="${i}" data-k="url" value="${esc(u.url)}" placeholder="https://…" aria-label="Dirección">
+      <input class="full" data-u="${i}" data-k="description" value="${esc(u.description)}" placeholder="Descripción de este enlace (opcional)" aria-label="Descripción del enlace">
+      ${fUrls.length > 1 ? `<div class="full row">
+        <button type="button" class="btn ghost small" data-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Subir">↑</button>
+        <button type="button" class="btn ghost small" data-dn="${i}" ${i === fUrls.length - 1 ? 'disabled' : ''} aria-label="Bajar">↓</button>
+        <button type="button" class="btn danger small" data-urm="${i}">Quitar este enlace</button>
+      </div>` : ''}
+    </div>`).join('');
+}
+$('urlRows').addEventListener('input', e => { const i = e.target.dataset.u; if(i !== undefined) fUrls[i][e.target.dataset.k] = e.target.value; });
+$('urlRows').addEventListener('click', e => {
+  const up = e.target.closest('[data-up]'), dn = e.target.closest('[data-dn]'), rm = e.target.closest('[data-urm]');
+  if(up){ const i = +up.dataset.up; [fUrls[i-1], fUrls[i]] = [fUrls[i], fUrls[i-1]]; renderUrls(); }
+  if(dn){ const i = +dn.dataset.dn; [fUrls[i+1], fUrls[i]] = [fUrls[i], fUrls[i+1]]; renderUrls(); }
+  if(rm){ fUrls.splice(+rm.dataset.urm, 1); renderUrls(); }
+});
+$('addUrl').onclick = () => {
+  fUrls.push({label:'', url:'', description:''}); renderUrls();
+  const inp = $('urlRows').querySelectorAll('[data-k="label"]'); inp[inp.length - 1].focus();
+};
+
 function openLink(id){
   const l = id ? data.links.find(x => x.id === id) : null;
   editingId = l ? l.id : null;
   fImg = l?.image || ''; fFields = (l?.fields || []).map(f => ({...f}));
   $('dlgTitle').textContent = l ? 'Editar enlace' : 'Añadir enlace';
-  $('fTitle').value = l?.title || ''; $('fUrl').value = l?.url || '';
+  $('fTitle').value = l?.title || ''; fUrls = urlsOf(l); if(!fUrls.length) fUrls = [{label:'', url:'', description:''}]; renderUrls();
   $('fCat').value = l?.category || ''; $('fDesc').value = l?.description || '';
   dateTouched = false; $('fDate').value = l ? updatedOf(l) : todayStr();
   renderImgBox(); renderFields(); showMsg('', '', 'dlgMsg');
@@ -308,11 +340,13 @@ $('addBtn').onclick = () => openLink(null);
 $('fDate').addEventListener('input', () => { dateTouched = true; });
 $('cancelLink').onclick = () => $('linkDlg').close();
 $('saveLink').onclick = async () => {
-  const title = $('fTitle').value.trim(), url = safeUrl($('fUrl').value.trim());
+  const title = $('fTitle').value.trim();
+  const urls = fUrls.filter(u => u.url.trim() || u.label.trim() || u.description.trim())
+    .map(u => ({label: u.label.trim(), url: safeUrl(u.url.trim()), description: u.description.trim()}));
   if(!title){ showMsg('Escribe el título.', 'err', 'dlgMsg'); return; }
-  if(!url){ showMsg('La dirección debe empezar por http:// o https://', 'err', 'dlgMsg'); return; }
+  if(!urls.length || urls.some(u => !u.url)){ showMsg('Cada enlace necesita una dirección que empiece por http:// o https://', 'err', 'dlgMsg'); return; }
   const entry = {
-    title, url, image: fImg,
+    title, url: urls[0].url, urls, image: fImg,
     updated: (dateTouched && $('fDate').value) ? $('fDate').value : todayStr(),
     category: $('fCat').value.trim(),
     description: $('fDesc').value.trim(),
