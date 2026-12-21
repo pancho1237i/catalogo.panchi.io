@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Panel privado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilos.css?v=6">
+<link rel="stylesheet" href="../estilos.css?v=7">
 </head>
 <body>
 <header class="band">
@@ -102,6 +102,7 @@
     <div class="form">
       <div class="full"><label>Título</label><input id="siteTitle"></div>
       <div class="full"><label>Descripción</label><input id="siteDesc"></div>
+      <div class="full"><label>Código de GoatCounter (contador de clics, opcional)</label><input id="siteCounter" placeholder="ej: mi-catalogo" autocomplete="off"><p class="note">Es la parte antes de .goatcounter.com. Déjalo vacío si no quieres contador. Para que el número se vea en cada tarjeta, en GoatCounter activa <b>Settings → Allow adding visitor counts on your website</b>.</p></div>
       <div class="full">
         <label>Logo (aparece en la banda roja)</label>
         <div class="imgbox">
@@ -112,6 +113,7 @@
         <p class="note">Mejor PNG con fondo transparente.</p>
       </div>
     </div>
+    <div id="setMsg"></div>
     <div class="row" style="justify-content:flex-end;margin-top:16px">
       <button class="btn ghost" id="cancelSet" type="button">Cancelar</button>
       <button class="btn ok" id="saveSet" type="button">Guardar</button>
@@ -186,7 +188,7 @@ async function persist(okText){
         pending[p].up = true;
       }
     }
-    const out = {...data}; if(!out.logo) delete out.logo;
+    const out = {...data}; if(!out.logo) delete out.logo; if(!out.counter) delete out.counter;
     out.links = data.links.map(l => { const c = {...l}; if(!c.image) delete c.image; if(!(c.fields||[]).length) delete c.fields; return c; });
     const res = await gh('PUT', 'links.json', {
       message: 'Actualizar enlaces desde el panel',
@@ -330,6 +332,7 @@ $('saveLink').onclick = async () => {
 function renderLogo(){ $('logoPrev').hidden = !sLogo; $('logoClear').hidden = !sLogo; if(sLogo) $('logoPrev').src = imgSrc(sLogo); }
 $('settingsBtn').onclick = () => {
   $('siteTitle').value = data.title || ''; $('siteDesc').value = data.description || '';
+  $('siteCounter').value = data.counter || ''; showMsg('', '', 'setMsg');
   sLogo = data.logo || ''; renderLogo(); $('setDlg').showModal();
 };
 $('logoFile').onchange = async e => {
@@ -341,7 +344,9 @@ $('logoFile').onchange = async e => {
 $('logoClear').onclick = () => { sLogo = ''; renderLogo(); };
 $('cancelSet').onclick = () => $('setDlg').close();
 $('saveSet').onclick = async () => {
-  data.title = $('siteTitle').value.trim(); data.description = $('siteDesc').value.trim(); data.logo = sLogo;
+  const code = $('siteCounter').value.trim().replace(/^https?:\/\//,'').replace(/\.goatcounter\.com.*$/i,'');
+  if(code && !/^[a-z0-9-]+$/i.test(code)){ showMsg('El código solo puede tener letras, números y guiones.', 'err', 'setMsg'); return; }
+  data.title = $('siteTitle').value.trim(); data.description = $('siteDesc').value.trim(); data.logo = sLogo; data.counter = code;
   $('setDlg').close(); await persist('Título y logo guardados.');
 };
 
