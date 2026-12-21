@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Panel privado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilos.css?v=5">
+<link rel="stylesheet" href="../estilos.css?v=6">
 </head>
 <body>
 <header class="band">
@@ -73,6 +73,7 @@
         <div class="full"><label>Dirección del enlace (URL) *</label><input id="fUrl" type="url" placeholder="https://…"></div>
         <div class="full"><label>Categoría (para filtrar)</label><input id="fCat" list="catList" placeholder="Ej: Tutoriales"><datalist id="catList"></datalist></div>
         <div class="full"><label>Descripción</label><textarea id="fDesc" rows="3" placeholder="Qué hay en este enlace"></textarea></div>
+        <div class="full"><label>Fecha de actualización</label><input id="fDate" type="date"><p class="note">Se pone sola con la fecha de hoy al guardar. Cámbiala solo si quieres mostrar otra.</p></div>
         <div class="full">
           <label>Etiquetas de colores (opcional)</label>
           <div id="fieldRows"></div>
@@ -124,6 +125,12 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => { try{ const p=new URL(u); return /^https?:$/.test(p.protocol)?p.href:null; }catch{ return null; } };
 const hue = s => { let h = 0; for(const ch of String(s)) h = (h*31 + ch.charCodeAt(0)) % 360; return h; };
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const updatedOf = l => String(l.updated || l.added || '').slice(0,10);
+const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? `${+m[3]} ${MESES[+m[2]-1]} ${m[1]}` : ''; };
+const updHtml = l => { const d = fmtDate(updatedOf(l)); return d ? `<span class="updated">Actualizado: ${d}</span>` : ''; };
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+let dateTouched = false;
 const hostOf = u => { try{ return new URL(u).hostname.replace(/^www\./,''); }catch{ return ''; } };
 
 try{ const t = localStorage.getItem('theme'); document.documentElement.setAttribute('data-theme', t==='light'||t==='dark' ? t : 'dark'); }catch{}
@@ -226,6 +233,7 @@ function cardHtml(l){
       <div class="host">${esc(hostOf(l.url))}</div>
       ${fields.length ? `<div class="fields">${fields.map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : ''}
       ${l.category ? `<div class="tags"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
+      <div class="card-foot">${updHtml(l)}</div>
     </div>
     <div class="card-actions">
       <button class="btn ghost small" data-edit="${esc(l.id)}">Editar</button>
@@ -290,10 +298,12 @@ function openLink(id){
   $('dlgTitle').textContent = l ? 'Editar enlace' : 'Añadir enlace';
   $('fTitle').value = l?.title || ''; $('fUrl').value = l?.url || '';
   $('fCat').value = l?.category || ''; $('fDesc').value = l?.description || '';
+  dateTouched = false; $('fDate').value = l ? updatedOf(l) : todayStr();
   renderImgBox(); renderFields(); showMsg('', '', 'dlgMsg');
   $('linkDlg').showModal();
 }
 $('addBtn').onclick = () => openLink(null);
+$('fDate').addEventListener('input', () => { dateTouched = true; });
 $('cancelLink').onclick = () => $('linkDlg').close();
 $('saveLink').onclick = async () => {
   const title = $('fTitle').value.trim(), url = safeUrl($('fUrl').value.trim());
@@ -301,6 +311,7 @@ $('saveLink').onclick = async () => {
   if(!url){ showMsg('La dirección debe empezar por http:// o https://', 'err', 'dlgMsg'); return; }
   const entry = {
     title, url, image: fImg,
+    updated: (dateTouched && $('fDate').value) ? $('fDate').value : todayStr(),
     category: $('fCat').value.trim(),
     description: $('fDesc').value.trim(),
     fields: fFields.filter(f => f.value.trim()).map(f => ({name: f.name.trim(), value: f.value.trim()}))
