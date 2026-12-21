@@ -124,3 +124,10 @@ dialog::backdrop{background:rgba(12,2,4,.78)}
 .filebtn{display:inline-block;text-align:center}
 .msg.info{background:var(--ph);color:var(--text);border:1px solid var(--line)}
 @media(max-width:640px){.editgrid{grid-template-columns:1fr}.editgrid .cover{max-width:200px}}
+
+/* Fecha de actualización */
+.card-body .tags{margin-top:0}
+.card-foot{margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.card-foot .more{margin:0;padding:0}
+.updated{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+.dlg-upd{text-align:right;min-height:16px}
