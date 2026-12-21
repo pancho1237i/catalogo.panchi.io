@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mis enlaces</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&family=Archivo+Black&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=6">
+<link rel="stylesheet" href="estilos.css?v=7">
 </head>
 <body>
 <header class="band">
@@ -54,6 +54,7 @@ const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov'
 const updatedOf = l => String(l.updated || l.added || '').slice(0,10);
 const fmtDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return m ? `${+m[3]} ${MESES[+m[2]-1]} ${m[1]}` : ''; };
 const updHtml = l => { const d = fmtDate(updatedOf(l)); return d ? `<span class="updated">Actualizado: ${d}</span>` : ''; };
+const slug = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60) || 'enlace';
 const hostOf = u => new URL(u).hostname.replace(/^www\./,'');
 const badges = l => (l.fields||[]).filter(f => f.value).length
   ? `<div class="fields">${l.fields.filter(f=>f.value).map(f=>`<span class="badge" style="--h:${hue(f.name||f.value)}">${f.name?esc(f.name)+': ':''}${esc(f.value)}</span>`).join('')}</div>` : '';
@@ -70,6 +71,45 @@ let saved; try{ saved = localStorage.getItem('theme'); }catch{}
 setTheme(['light','dark'].includes(saved) ? saved : 'dark');
 toggle.addEventListener('change', () => setTheme(toggle.checked ? 'light' : 'dark'));
 
+/* Contador de clics (GoatCounter, opcional) */
+let COUNTER = '';
+const COUNTS = {};
+function initCounter(code){
+  if(!/^[a-z0-9-]+$/i.test(code || '')) return;
+  COUNTER = code;
+  const s = document.createElement('script');
+  s.async = true;
+  s.dataset.goatcounter = `https://${code}.goatcounter.com/count`;
+  s.src = 'https://gc.zgo.at/count.js';
+  document.head.appendChild(s);
+}
+function paintCounts(){
+  document.querySelectorAll('.clicks[data-s]').forEach(el => {
+    const n = COUNTS[el.dataset.s];
+    el.textContent = n === undefined ? '' : `↗ ${n} ${n === 1 ? 'clic' : 'clics'}`;
+  });
+}
+async function loadCounts(){
+  if(!COUNTER) return;
+  await Promise.all(LINKS.map(async l => {
+    const s = slug(l.title); if(s in COUNTS) return;
+    try{
+      const r = await fetch(`https://${COUNTER}.goatcounter.com/counter/abrir-${s}.json`);
+      if(r.status === 404) COUNTS[s] = 0;
+      else if(r.ok){ const j = await r.json(); COUNTS[s] = parseInt(String(j.count).replace(/\D/g,''), 10) || 0; }
+    }catch{}
+  }));
+  paintCounts();
+}
+function track(kind, id){
+  try{
+    const l = LINKS.find(x => x.id === id);
+    if(!l || !window.goatcounter || !window.goatcounter.count) return;
+    window.goatcounter.count({path: kind + '-' + slug(l.title), title: (kind === 'abrir' ? 'Abrir: ' : 'Ver: ') + l.title, event: true});
+    if(kind === 'abrir'){ const s = slug(l.title); COUNTS[s] = (COUNTS[s] || 0) + 1; paintCounts(); }
+  }catch{}
+}
+
 /* Datos */
 let LINKS = [], category = 'all';
 
@@ -82,12 +122,13 @@ async function load(){
     $('description').textContent = data.description || '';
     const logo = safeImg(data.logo);
     if(logo){ $('logo').src = logo; $('logo').hidden = false; }
+    initCounter(data.counter);
     LINKS = (data.links || []).filter(l => safeUrl(l.url))
       .sort((a,b) => String(b.added||'').localeCompare(String(a.added||'')));
   }catch(e){
     $('empty').textContent = 'No se pudo cargar links.json'; $('empty').hidden = false;
   }
-  renderChips(); render();
+  renderChips(); render(); loadCounts();
 }
 
 function renderChips(){
@@ -120,10 +161,11 @@ function render(){
         <div class="host">${esc(hostOf(l.url))}</div>
         ${badges(l)}
         ${l.category ? `<div class="tags"><span class="tag cat">${esc(l.category)}</span></div>` : ''}
-        <div class="card-foot"><span class="more">Ver detalle</span>${updHtml(l)}</div>
+        <div class="card-foot"><span class="more">Ver detalle</span><span class="clicks" data-s="${slug(l.title)}"></span>${updHtml(l)}</div>
       </div>
     </div>`;
   }).join('');
+  paintCounts();
 }
 
 /* Ventana de detalle */
@@ -141,11 +183,13 @@ function openDetail(id){
     ${l.description ? `<p class="desc" style="font-size:15px">${esc(l.description)}</p>` : ''}
     <div class="dlg-url">${esc(url)}</div>
     <div class="dlg-actions">
-      <a class="btn big" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>
+      <a class="btn big" href="${esc(url)}" data-track="${esc(l.id)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a>
       <button class="btn ghost big" type="button" data-copy="${esc(url)}">Copiar enlace</button>
     </div>
-    <div class="dlg-upd">${updHtml(l)}</div>`;
+    <div class="dlg-upd"><span class="clicks" data-s="${slug(l.title)}"></span>${updHtml(l)}</div>`;
   dlg.showModal();
+  paintCounts();
+  track('ver', id);
 }
 $('grid').addEventListener('click', e => { const c = e.target.closest('.card'); if(c) openDetail(c.dataset.id); });
 $('grid').addEventListener('keydown', e => {
@@ -154,7 +198,10 @@ $('grid').addEventListener('keydown', e => {
 });
 $('dClose').onclick = () => dlg.close();
 dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+const onOpen = e => { const a = e.target.closest('a[data-track]'); if(a) track('abrir', a.dataset.track); };
+$('dBody').addEventListener('auxclick', onOpen);
 $('dBody').addEventListener('click', async e => {
+  onOpen(e);
   const b = e.target.closest('[data-copy]'); if(!b) return;
   try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copiado ✓'; }
   catch{ b.textContent = 'Cópialo a mano'; }
