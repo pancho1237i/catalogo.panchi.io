@@ -33,7 +33,24 @@
           "value": "longshot oberon 4.0.2"
         }
       ],
-      "updated": "2026-12-21"
+      "updated": "2026-12-21",
+      "urls": [
+        {
+          "label": "enlace PKG",
+          "url": "https://cuty.io/QKXOgEc6pt",
+          "description": ""
+        },
+        {
+          "label": "enlace del compilado",
+          "url": "https://cuty.io/TlDJHvZ6vBg4",
+          "description": "solo incuye carpeta del compilado agrega tu propia copia del juego dentro de la carpeta y renómbrelo como \"oot.nup\""
+        },
+        {
+          "label": "rom del juego para el compilado",
+          "url": "https://cuty.io/gnhQzoyW5",
+          "description": ""
+        }
+      ]
     },
     {
       "id": "mxw7m7c34uqh",
