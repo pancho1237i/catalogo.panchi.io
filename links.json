@@ -5,7 +5,7 @@
     {
       "id": "mxw3ffz5eny9",
       "title": "The Legend of Zelda Ocarina of Time Remake",
-      "url": "https://srnky.com/zelda_oberon_4_5_0_pkg",
+      "url": "https://srnky.com/zelda_oberon_4_6_0_pkg",
       "description": "port de zelda ocarine of time remake\nal abrir el port por primera vez se cargaran los shaders (pepilines), tarda aproximadamente 1 hora, solo una única vez , el juego se cerrara, vuelve a entrar y tardara alrededor de 30 segundos e iniciara\npresione el panel tactil+options para configurar los gráficos y cambiar idioma del juego",
       "category": "PS5(PKG)",
       "tags": [],
@@ -30,19 +30,19 @@
         },
         {
           "name": "Versión",
-          "value": "longshot oberon 4.5.0"
+          "value": "longshot oberon 4.6.0"
         }
       ],
-      "updated": "2026-12-27",
+      "updated": "2026-12-30",
       "urls": [
         {
           "label": "enlace PKG",
-          "url": "https://srnky.com/zelda_oberon_4_5_0_pkg",
+          "url": "https://srnky.com/zelda_oberon_4_6_0_pkg",
           "description": ""
         },
         {
           "label": "enlace del compilado",
-          "url": "https://srnky.com/zelda_oberon_4_5_0",
+          "url": "https://srnky.com/zeldaoberon4_6_0C",
           "description": "solo incuye carpeta del compilado agrega tu propia copia del juego dentro de la carpeta y renómbrelo como \"oot.nup\""
         },
         {
